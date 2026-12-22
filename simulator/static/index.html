@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Distributed Systems Simulator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%231240e0'/><circle cx='4' cy='8' r='2' fill='white'/><circle cx='12' cy='4' r='2' fill='white'/><circle cx='12' cy='12' r='2' fill='white'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--strip:light-dark(#1240e0,#12309c);--bg:light-dark(#fff,#0a0d18);--zone:light-dark(#eef2ff,#131930);--ink:light-dark(#0c1020,#eef1fb);--soft:light-dark(#4d5570,#a4adc8);
+--line:light-dark(#c9d2ee,#2b355a);--act:light-dark(#1240e0,#8aa5ff);--on-act:light-dark(#fff,#0a0d18);--bad:light-dark(#b3201f,#ff8a86);--badfill:light-dark(#fde6e5,#451a22);--good:light-dark(#00701a,#4fd46a);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:24px}h3{font-size:17px}p{margin:0}
+.wrap{max-width:1280px;margin:auto;padding-inline:max(3vw,16px)}
+header{background:var(--strip);color:#fff;padding-block:22px 26px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px 20px;flex-wrap:wrap}
+h1{font-size:clamp(24px,3vw,32px)}#mode{font-size:14px}
+form.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:16px}
+label{font-size:14px;font-weight:500}form.ask label{grid-column:1/-1}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:9px 11px;width:100%;min-height:44px}
+textarea{resize:vertical;min-height:76px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--act)}button:disabled{opacity:.55;cursor:default}
+.go{background:var(--act);color:var(--on-act);border-color:var(--act)}
+header .go{background:#fff;color:#1240e0;border-color:#fff;padding-inline:26px}
+:focus-visible{outline:3px solid light-dark(#ffb000,#ffc94d);outline-offset:2px}
+.eg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.eg button{background:transparent;color:#fff;border-color:#ffffff80;font-weight:500;font-size:14px;padding-inline:12px}.eg button:hover{background:#ffffff22}
+#status{min-height:46px;padding-block:11px;font-size:15px;color:var(--soft)}#status.bad{color:var(--bad);font-weight:500}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 300px;border:1px solid var(--line)}
+.stage{border-inline-end:1px solid var(--line);display:flex;flex-direction:column}.stage #notes{margin-block:auto 0}
+.bar{display:flex;gap:10px;align-items:center;padding:10px 14px;border-block:1px solid var(--line)}
+.bar input{padding:0;border:0;background:none;accent-color:var(--act)}.bar select{width:auto;flex:none}.bar button{flex:none;min-width:84px}.bar output{flex:none}.bar input{flex:1}.bar output{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+#topo{display:block;width:100%}
+#topo text{fill:var(--ink);font-family:inherit}.node{cursor:pointer}
+.kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.kpi div{padding:10px 14px;border-inline-end:1px solid var(--line)}.kpi div:last-child{border:0}
+.kpi b{display:block;font:600 26px/1.1 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--soft)}.kpi .alarm b{color:var(--bad)}
+aside{background:var(--zone);padding:16px;display:flex;flex-direction:column;gap:12px}
+.check{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;align-items:start;font-weight:500;font-size:15px;cursor:pointer;padding-block:3px}.check input{width:20px;height:20px;min-height:0;margin:2px 0;accent-color:var(--act)}.check small{grid-column:2;font-weight:400;font-size:13px;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+section{padding-block:30px 0}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:8px 0}.legend i{display:inline-block;width:16px;height:3px;margin-inline-end:7px;vertical-align:middle}
+#chart{display:block;width:100%;height:250px;touch-action:pan-y}#chart text{fill:var(--soft);font-size:13px}
+.plot{position:relative}#tip{position:absolute;top:4px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:13px;pointer-events:none;white-space:nowrap}
+details{font-size:14px;margin-top:6px}summary{cursor:pointer;min-height:32px}
+.scroll{overflow:auto;max-height:280px}
+.logtools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+#log{list-style:none;margin:0;padding:0;height:290px;overflow:auto;border:1px solid var(--line);font-size:14px}
+#log li{display:grid;grid-template-columns:38px 1fr;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line)}#log time{color:var(--soft);font-variant-numeric:tabular-nums}
+#log .bad{background:var(--badfill)}#log .decision{background:var(--zone)}#log p{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line)}th{font-size:13px;font-weight:500;color:var(--soft)}td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}td.hot{color:var(--bad);font-weight:600}tr.best{background:var(--zone)}td small{display:block;color:var(--soft);font-size:13px}td button{min-height:36px;padding:4px 12px;font-size:14px}
+#verdict{font-size:clamp(24px,3vw,34px);max-width:26em}#story{max-width:68ch;margin-top:10px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 28px;margin:22px 0 0}dt{font-weight:600}dd{margin:3px 0 0;font-size:15px;color:var(--soft)}dt span{font-size:13px;font-weight:500;margin-inline-start:8px}.is-bad{color:var(--bad)}.is-good{color:var(--good)}.is-info{color:var(--soft)}
+ol{padding-inline-start:1.3em;margin:10px 0 0;max-width:72ch}ol li{margin-bottom:6px}
+#notes{font-size:14px;color:var(--soft);padding:0 14px 12px}
+footer{padding-block:34px;font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(max-width:940px){.sim,.split{grid-template-columns:minmax(0,1fr)}.stage{border-inline-end:0}aside{border-top:1px solid var(--line)}}
+@media(max-width:600px){form.ask{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(3,1fr)}.kpi div:nth-child(3){border:0}.bar{flex-wrap:wrap}.bar input{order:5;flex:1 0 100%}.stack thead{display:none}.stack tr{display:grid;grid-template-columns:1fr 1fr;padding-block:8px}.stack td{border:0;padding:3px 10px}.stack td:first-child,.stack td:last-child{grid-column:1/-1}.stack td.n{text-align:start}.stack td.n::before{content:attr(data-l) ": ";color:var(--soft);font-weight:400}}
+</style></head><body>
+<header><div class="wrap">
+<div class="top"><h1>AI Distributed Systems Simulator</h1><span id="mode"></span></div>
+<form class="ask" id="ask"><label for="desc">Describe your system and what goes wrong</label>
+<textarea id="desc" maxlength="4000"></textarea><button class="go" id="run">Simulate</button></form>
+<div class="eg" id="eg" aria-label="Example scenarios"></div>
+</div></header>
+<main class="wrap">
+<div id="status" role="status">Starting…</div>
+<div id="body" hidden>
+<div class="sim">
+<div class="stage">
+<svg id="topo" role="img" aria-label="System map with messages moving between components"></svg>
+<p id="notes"></p>
+<div class="bar"><button id="play" type="button">Pause</button><input id="seek" type="range" min="1" max="1" value="1" aria-label="Simulated time"><output id="clock"></output>
+<select id="speed" aria-label="Playback speed"><option value="2">Slow</option><option value="5" selected>Normal</option><option value="14">Fast</option></select></div>
+<div class="kpi" id="kpi"></div>
+</div>
+<aside>
+<h3>Protections</h3>
+<div id="patterns"></div>
+<h3>Failure</h3>
+<div><label for="ftarget">Component</label><select id="ftarget"></select></div>
+<div><label for="ftype">What happens to it</label><select id="ftype"></select></div>
+<div class="two"><div><label for="fstart">Starts at (s)</label><input id="fstart" type="number" min="1" max="40"></div><div><label for="fdur">Lasts (s)</label><input id="fdur" type="number" min="1" max="40"></div></div>
+<div><label for="retries">Retries per call</label><input id="retries" type="number" min="0" max="8"></div>
+<button class="go" id="again" type="button">Run with these settings</button>
+</aside></div>
+
+<section id="report" hidden><h2 id="verdict"></h2><p id="story"></p><dl id="findings"></dl></section>
+
+<section class="split">
+<div><h2>Consistency over time</h2><div class="legend" id="legend"></div><div class="plot"><svg id="chart" role="img" aria-label="Line chart of transactions out of sync, broker backlog and outbox depth per second. The same data is in the table below."></svg><div id="tip" hidden></div></div>
+<details><summary>Show as a table</summary><div class="scroll"><table id="data"></table></div></details></div>
+<div><h2>What the agents did</h2><div class="logtools"><div><label for="show">Show</label><select id="show"><option value="key">Key events</option><option value="decision">Decisions and failures</option><option value="bad">Problems only</option><option value="all">Everything</option></select></div><div><label for="txn">Trace a transaction</label><select id="txn"><option value="">All transactions</option></select></div></div><ul id="log" tabindex="0" aria-label="Agent log"></ul></div>
+</section>
+
+<section id="whatif" hidden><h2>The same failure with other protections</h2><div style="overflow-x:auto"><table class="stack" id="rows"></table></div></section>
+<section id="recs" hidden><h2>What to do</h2><ol id="reclist"></ol></section>
+</div>
+<footer>One simulated second is one round of messages between agents. This is a simplified model: use it to compare designs, not to predict production numbers.</footer>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const svg=(tag,at={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;return e};
+const EXAMPLES=[
+['Kafka goes down','Simulate what happens when Kafka becomes unavailable while my payment service is processing transactions.'],
+['Slow card processor','Checkout service calls Stripe and writes to Postgres, then publishes to Kafka, consumed by fulfilment and email services. Stripe is slow for 15 seconds.'],
+['Poison messages','Order service publishes to RabbitMQ, consumed by inventory, shipping and email services. The shipping service receives malformed messages.'],
+['Lost acknowledgements','Payment service publishes to SQS, consumed by ledger service. Acks from the ledger service are lost.'],
+['Consumer crash','Client -> API gateway -> Order -> Kafka -> Billing, Warehouse. Billing crashes. We use an outbox and idempotency keys.'],
+['Database outage with a circuit breaker','Booking service writes to Postgres and publishes to Kafka, consumed by billing service. Postgres goes down. We have a circuit breaker, idempotency and an outbox.']];
+const PATTERNS=[['idempotency','Idempotency','Recognise a repeated request and skip it'],['outbox','Transactional outbox','Store events with the data, publish later'],['dlq','Dead-letter queue','Set bad messages aside, replay after the fix'],['circuit_breaker','Circuit breaker','Let services refuse work they cannot finish']];
+const FAULTS={outage:'Goes down',latency:'Answers slowly',ack_loss:'Loses half its acknowledgements',partition:'Cut off from the network',poison:'Cannot process some messages',slow:'Loses most of its throughput'};
+const STATUS={outage:'Down',latency:'Slow answers',ack_loss:'Losing acks',partition:'Unreachable',poison:'Rejecting some',slow:'Overloaded'};
+const KIND={client:'Client',service:'Service',broker:'Broker',database:'Database',cache:'Cache',external:'Third party'};
+const SERIES=[['inconsistent','Out of sync','--s1'],['backlog','Broker backlog','--s2'],['outbox','Waiting in outbox','--s3']];
+const KPIS=[['ok','Succeeded'],['failed','Failed',1],['duplicates','Duplicate effects',1],['inconsistent','Out of sync'],['outbox','In outbox'],['dlq','Dead-lettered']];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let spec=null,frames=[],events=[],pos=1,playing=false,shown=0,last=0,layout={},ctl=null,hover=null,streaming=false;
+
+const plain=t=>{$('status').className='';$('status').textContent=t};
+const fail=t=>{$('status').className='bad';$('status').textContent=t};
+
+/* ---- running ---- */
+async function run(body){
+  ctl?.abort();const mine=ctl=new AbortController();
+  frames=[];events=[];pos=1;shown=0;playing=true;streaming=true;hover=null;
+  for(const id of['report','whatif','recs'])$(id).hidden=true;
+  $('run').disabled=$('again').disabled=true;plain('Agents are starting');
+  let notice='',finished=false;
+  try{
+    const res=await fetch('/api/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:mine.signal});
+    if(!res.ok)throw Error(res.status===422?'Those settings are out of range. Check the failure times and retries.':'The server answered with an error ('+res.status+').');
+    const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
+    for(;;){
+      const{value,done}=await reader.read();if(done)break;buf+=value;
+      const parts=buf.split('\n\n');buf=parts.pop();
+      for(const part of parts){
+        const e=JSON.parse(part.slice(6));
+        if(e.type==='spec')onSpec(e.spec);
+        else if(e.type==='frame'){frames.push(e.frame);events.push(...e.events);$('seek').max=frames.length}
+        else if(e.type==='status')plain(e.text+'…');
+        else if(e.type==='notice')notice=e.text;
+        else if(e.type==='what_if')onRows(e.rows,e.metrics);
+        else if(e.type==='report'){onReport(e.report);finished=true}
+        else if(e.type==='error'){fail(e.text);finished=true;playing=false}
+      }
+    }
+    if(!finished)throw Error('The simulation stopped before it finished.');
+    if(!$('status').className)plain(notice||'Finished. Change the protections or the failure and run it again to compare.');
+  }catch(err){if(err.name==='AbortError')return;fail(err instanceof TypeError?'Could not reach the simulator. Is the server still running?':err.message)}
+  if(ctl===mine){streaming=false;$('run').disabled=$('again').disabled=false;fillTxns();draw(true)}
+}
+function onSpec(s){
+  spec=s;$('body').hidden=false;
+  for(const[k]of PATTERNS)$('p_'+k).checked=s.patterns[k];
+  $('retries').value=s.patterns.max_retries;
+  $('ftarget').replaceChildren(...s.nodes.filter(n=>n.kind!=='client').map(n=>new Option(n.name,n.id)));
+  const f=s.faults[0]||{target:$('ftarget').value,type:'outage',start:8,duration:16};
+  $('ftarget').value=f.target;$('ftype').value=f.type;$('fstart').value=f.start;$('fdur').value=f.duration;
+  $('notes').textContent=s.notes.join(' ');place();
+}
+function settings(){
+  const s=structuredClone(spec);
+  for(const[k]of PATTERNS)s.patterns[k]=$('p_'+k).checked;
+  s.patterns.max_retries=+$('retries').value;
+  s.faults=[{target:$('ftarget').value,type:$('ftype').value,start:+$('fstart').value,duration:+$('fdur').value},...s.faults.slice(1)];
+  return s;
+}
+
+/* ---- system map ---- */
+function place(){
+  if(!spec)return;
+  const root=$('topo'),W=root.clientWidth||800,tall=W<640,depth={},hops=[];
+  for(const e of spec.edges)e.via?hops.push([e.source,e.via],[e.via,e.target]):hops.push([e.source,e.target]);
+  for(const n of spec.nodes)depth[n.id]=0;
+  for(let i=0;i<spec.nodes.length;i++)for(const[a,b]of hops)if(depth[b]<=depth[a])depth[b]=Math.min(depth[a]+1,spec.nodes.length);
+  const cols=[];for(const n of spec.nodes)(cols[depth[n.id]]??=[]).push(n);
+  const levels=cols.filter(Boolean),most=Math.max(...levels.map(c=>c.length)),nh=62;
+  const nw=tall?Math.min(150,(W-20)/most-8):Math.min(158,(W-28)/levels.length-34);
+  const H=tall?levels.length*(nh+42)+14:Math.max(W>760?530:320,most*(nh+30)+30);
+  layout={nw,nh,W,H,at:{},parts:{}};
+  levels.forEach((c,i)=>c.forEach((n,j)=>{
+    const main=(i+.5)/levels.length,cross=(j+.5)/c.length;
+    layout.at[n.id]=tall?[cross*W,main*H]:[14+nw/2+(levels.length>1?i/(levels.length-1):.5)*(W-28-nw),cross*H];
+  }));
+  root.setAttribute('viewBox',`0 0 ${W} ${H}`);root.style.height=H+'px';root.replaceChildren();
+  const seen=new Set();
+  for(const[a,b]of hops){if(seen.has(a+b))continue;seen.add(a+b);const[p,q]=[layout.at[a],layout.at[b]];
+    root.append(svg('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:'var(--line)','stroke-width':2}))}
+  layout.dots=svg('g');root.append(layout.dots);
+  for(const n of spec.nodes){
+    const[x,y]=layout.at[n.id],g=svg('g',{class:'node',transform:`translate(${x-nw/2},${y-nh/2})`});
+    const box=svg('rect',{width:nw,height:nh,rx:n.kind==='broker'?nh/2:n.kind==='service'?4:12,fill:'var(--bg)',stroke:'var(--ink)','stroke-width':1.5});
+    if(n.assumed)box.setAttribute('stroke-dasharray','5 4');
+    const fit=Math.floor((nw-14)/7.8),name=n.name.length>fit?n.name.slice(0,fit-1)+'…':n.name;
+    const t=svg('text',{x:nw/2,y:25,'text-anchor':'middle','font-size':14,'font-weight':600},name),info=svg('text',{x:nw/2,y:45,'text-anchor':'middle','font-size':12.5});
+    g.append(svg('title',{},`${n.name} (${KIND[n.kind]}${n.assumed?', assumed':''}). Click to make it the failing component.`),box,t,info);
+    g.onclick=()=>{if(n.kind!=='client'){$('ftarget').value=n.id;plain(`${n.name} selected as the failing component. Run with these settings to see the effect.`)}};
+    root.append(g);layout.parts[n.id]={box,info};
+  }
+  draw(true);
+}
+function draw(force){
+  if(!frames.length||!layout.at)return;
+  const i=Math.min(frames.length,Math.max(1,Math.floor(pos))),f=frames[i-1],next=frames[i],t=still||!playing?.5:pos-i;
+  const dots=[];
+  for(const m of f.messages.slice(0,90)){
+    const a=layout.at[m.src],b=layout.at[m.dst];if(!a||!b)continue;
+    const dead=['outage','partition'].includes((next||f).nodes[m.dst].status),back=['response','ack','puback'].includes(m.type);
+    const k=dead?Math.min(t,.55):t,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,off=(back?-7:7)+(parseInt(m.txn.slice(1))%3-1)*4;
+    const x=a[0]+dx*k-dy/len*off,y=a[1]+dy*k+dx/len*off;
+    if(dead)dots.push(svg('path',{d:`M${x-4} ${y-4}l8 8m0-8l-8 8`,stroke:'var(--bad)','stroke-width':2.5}));
+    else dots.push(svg('circle',{cx:x,cy:y,r:back?3.5:5,fill:m.type==='nack'?'var(--bad)':back?'var(--soft)':'var(--act)'}));
+  }
+  layout.dots.replaceChildren(...dots);
+  if(i===shown&&!force)return;shown=i;
+  for(const n of spec.nodes){
+    const s=f.nodes[n.id],{box,info}=layout.parts[n.id],sick=s.status!=='healthy';
+    box.setAttribute('fill',sick?'var(--badfill)':'var(--bg)');box.setAttribute('stroke',sick?'var(--bad)':'var(--ink)');box.setAttribute('stroke-width',sick?3:1.5);
+    const bits=[];
+    if(sick)bits.push(STATUS[s.status]);
+    if(s.breaker)bits.push('circuit open');
+    if(s.outbox)bits.push('outbox '+s.outbox);
+    if(s.dlq)bits.push('DLQ '+s.dlq);
+    if(s.backlog)bits.push('backlog '+s.backlog);
+    if(s.duplicates)bits.push(s.duplicates+(s.duplicates===1?' duplicate':' duplicates'));
+    if(s.waiting)bits.push(s.waiting+' waiting');
+    if(!bits.length)bits.push(KIND[n.kind]);
+    info.textContent=layout.nw<125?bits[0]:bits.slice(0,2).join(', ');
+  }
+  $('seek').value=i;$('clock').textContent=`${i} of ${frames.length} s`;$('play').textContent=playing?'Pause':pos>=frames.length?'Replay':'Play';
+  $('kpi').replaceChildren(...KPIS.map(([k,l,alarm])=>el('div',{className:alarm&&f[k]?'alarm':''},el('b',{textContent:f[k]}),el('span',{textContent:l}))));
+  drawChart();drawLog();
+}
+function loop(now){
+  const dt=Math.min(1,(now-last)/1000);last=now;
+  if(playing&&frames.length){
+    pos+=dt*$('speed').value;
+    if(pos>=frames.length){pos=frames.length;if(!streaming)playing=false;draw(!playing)}else draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---- chart ---- */
+let sx=x=>x;
+function drawChart(){
+  const c=$('chart'),W=c.clientWidth,H=250,L=34,R=8,T=10,B=26;if(!W||!frames.length)return;
+  const n=Math.max(frames.length,2),top=Math.max(5,...frames.flatMap(f=>SERIES.map(s=>f[s[0]]))),step=[1,2,5,10,20,50,100].find(s=>top/s<=5)||200,max=Math.ceil(top/step)*step;
+  sx=i=>L+(i-1)/(n-1)*(W-L-R);const y=v=>T+(1-v/max)*(H-T-B),kids=[];
+  for(const f of spec.faults){const a=sx(Math.min(f.start,n)),b=sx(Math.min(f.start+f.duration,n));kids.push(svg('rect',{x:a,y:T,width:Math.max(0,b-a),height:H-T-B,fill:'var(--badfill)'}));if(b-a>60)kids.push(svg('text',{x:a+6,y:T+15},'Failure'))}
+  for(let v=0;v<=max;v+=step)kids.push(svg('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),svg('text',{x:L-7,y:y(v)+4,'text-anchor':'end'},v));
+  for(let i=10;i<=n;i+=10)kids.push(svg('text',{x:Math.min(sx(i),W-R-12),y:H-7,'text-anchor':'middle'},i+' s'));
+  for(const[k,,col]of SERIES)kids.push(svg('polyline',{points:frames.map((f,i)=>`${sx(i+1)},${y(f[k])}`).join(' '),fill:'none',stroke:`var(${col})`,'stroke-width':2,'stroke-linejoin':'round'}));
+  const at=hover||shown,f=frames[at-1];
+  kids.push(svg('line',{x1:sx(at),x2:sx(at),y1:T,y2:H-B,stroke:'var(--ink)'}));
+  for(const[k,,col]of SERIES)kids.push(svg('circle',{cx:sx(at),cy:y(f[k]),r:4,fill:`var(${col})`,stroke:'var(--bg)','stroke-width':2}));
+  c.setAttribute('viewBox',`0 0 ${W} ${H}`);c.replaceChildren(...kids);
+  $('tip').hidden=!hover;
+  if(hover){$('tip').replaceChildren(el('b',{textContent:`${hover} s`}),...SERIES.map(([k,l])=>el('div',{textContent:`${l}: ${f[k]}`})));const x=sx(at),flip=x>W/2;$('tip').style.left=flip?'':x+10+'px';$('tip').style.right=flip?W-x+10+'px':''}
+}
+const pick=e=>{const r=$('chart').getBoundingClientRect(),n=frames.length;return Math.min(n,Math.max(1,Math.round(1+(e.clientX-r.left-34)/(r.width-42)*(n-1))))};
+$('chart').onpointermove=e=>{if(frames.length){hover=pick(e);drawChart()}};
+$('chart').onpointerleave=()=>{hover=null;drawChart()};
+$('chart').onclick=e=>{if(frames.length)seek(pick(e))};
+$('legend').replaceChildren(...SERIES.map(([,l,c])=>{const i=el('i');i.style.background=`var(${c})`;return el('span',{},i,l)}));
+
+/* ---- log ---- */
+function drawLog(){
+  const mode=$('show').value,txn=$('txn').value,names=Object.fromEntries(spec.nodes.map(n=>[n.id,n.name]));
+  const keep=e=>e.tick<=shown&&(txn?e.txn===txn:mode==='all'||(mode==='bad'?e.level==='bad':mode==='decision'?['decision','fault','healed','redrive','breaker_open','breaker_closed','crash'].includes(e.kind):e.kind!=='commit'));
+  const rows=events.filter(keep).slice(-250).reverse();
+  $('log').replaceChildren(...(rows.length?rows.map(e=>el('li',{className:e.kind==='decision'?'decision':e.level==='bad'?'bad':''},el('time',{textContent:e.tick+' s'}),el('p',{},el('b',{textContent:names[e.node]+' '}),e.text))):[el('li',{},el('time'),el('p',{textContent:'Nothing to show yet at this point in the run.'}))]));
+}
+function fillTxns(){
+  const had=$('txn').value,score={};for(const e of events)if(e.txn)score[e.txn]=(score[e.txn]||0)+(e.level==='bad'?1:0);
+  $('txn').replaceChildren(new Option('All transactions',''),...Object.keys(score).sort((a,b)=>a.slice(1)-b.slice(1)).map(t=>new Option(score[t]?`${t} (${score[t]} ${score[t]===1?'problem':'problems'})`:t,t)));
+  $('txn').value=had in score?had:'';
+  const head=['Second',...SERIES.map(s=>s[1]),'Duplicate effects'];
+  $('data').replaceChildren(el('thead',{},el('tr',{},...head.map(h=>el('th',{className:'n',textContent:h})))),el('tbody',{},...frames.map(f=>el('tr',{},...[f.tick,...SERIES.map(s=>f[s[0]]),f.duplicates].map(v=>el('td',{className:'n',textContent:v}))))));
+}
+
+/* ---- results ---- */
+function onReport(r){
+  $('verdict').textContent=r.verdict;$('story').textContent=r.story;
+  const word={bad:'Problem',good:'Handled',info:'Note'};
+  $('findings').replaceChildren(...r.findings.map(f=>el('div',{},el('dt',{},f.concept,el('span',{className:'is-'+f.status,textContent:word[f.status]})),el('dd',{textContent:f.text}))));
+  $('reclist').replaceChildren(...r.recommendations.map(t=>el('li',{textContent:t})));
+  $('report').hidden=$('recs').hidden=false;
+}
+function onRows(rows,metrics){
+  if(!rows.some(r=>r.current))rows=[{label:'Your current setup',current:true,metrics,patterns:spec.patterns},...rows];
+  const cols=[['duplicate_effects','Duplicates'],['gone','Missing updates'],['ghosts','Applied but reported failed'],['failed','Failed requests'],['recovery_ticks','Recovery']];
+  const cell=(m,k,l)=>{const v=k==='gone'?m.lost_events+m.stuck_events:m[k],td=el('td',{className:'n'+(k!=='recovery_ticks'?(v?' hot':''):v===null?' hot':''),textContent:k!=='recovery_ticks'?v:v===null?'Never':v+' s'});td.dataset.l=l;return td};
+  $('rows').replaceChildren(el('thead',{},el('tr',{},el('th',{textContent:'Protections'}),...cols.map(c=>el('th',{className:'n',textContent:c[1]})),el('th'))),
+    el('tbody',{},...rows.map(r=>{
+      const name=el('td',{},el('b',{textContent:r.label}));
+      const tag=[r.current&&'This run',r.best&&'Best result with the fewest protections'].filter(Boolean).join('. ');if(tag)name.append(el('small',{textContent:tag}));
+      const b=el('button',{type:'button',textContent:'Try it',ariaLabel:'Try '+r.label});
+      b.onclick=()=>{for(const[k]of PATTERNS)$('p_'+k).checked=r.patterns[k];scrollTo({top:0,behavior:still?'auto':'smooth'});run({spec:settings()})};
+      return el('tr',{className:r.best?'best':''},name,...cols.map(c=>cell(r.metrics,...c)),el('td',{},...(r.current?[]:[b])))})));
+  $('whatif').hidden=false;
+}
+
+/* ---- controls ---- */
+function seek(i){pos=i;playing=false;draw(true)}
+$('patterns').append(...PATTERNS.map(([k,l,d])=>el('label',{className:'check',htmlFor:'p_'+k},el('input',{type:'checkbox',id:'p_'+k}),l,el('small',{textContent:d}))));
+$('ftype').append(...Object.entries(FAULTS).map(([k,l])=>new Option(l,k)));
+$('eg').append(...EXAMPLES.map(([l,t])=>el('button',{type:'button',textContent:l,onclick(){$('desc').value=t;go()}})));
+function go(){try{localStorage.setItem('desc',$('desc').value)}catch{}run({description:$('desc').value})}
+$('ask').onsubmit=e=>{e.preventDefault();go()};
+$('desc').onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!$('run').disabled)go()};
+$('again').onclick=()=>run({spec:settings()});
+$('play').onclick=()=>{if(!playing&&pos>=frames.length)pos=1;playing=!playing;draw(true)};
+$('seek').oninput=e=>seek(+e.target.value);
+$('show').onchange=$('txn').onchange=drawLog;
+const ro=new ResizeObserver(()=>{if(spec&&$('topo').clientWidth!==layout.W)place()});ro.observe($('topo'));
+let saved='';try{saved=localStorage.getItem('desc')||''}catch{}
+$('desc').value=saved.trim()||EXAMPLES[0][1];
+fetch('/api/status').then(r=>r.json()).then(s=>{$('mode').textContent=s.claude?`Agents powered by Claude (${s.model})`:'Built-in rules. Sign in to Claude for AI agents.'}).catch(()=>{});
+requestAnimationFrame(t=>{last=t;loop(t)});
+run({description:$('desc').value,use_claude:false}); // opening the page never spends API credit
+}
+</script></body></html>

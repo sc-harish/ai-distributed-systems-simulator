@@ -1,0 +1,5 @@
+langgraph>=0.6.11,<2
+anthropic>=0.125.0
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.7

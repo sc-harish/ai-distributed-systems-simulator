@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "simulator", "runtimeExecutable": ".venv/bin/python", "runtimeArgs": ["-m", "simulator.server"], "port": 8000 }
+  ]
+}
