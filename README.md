@@ -4,6 +4,29 @@ Describe a distributed system and a failure in plain English. A team of LangGrap
 second at a time, and reports on duplication, retries, idempotency, the transactional outbox, dead-letter queues,
 eventual consistency and recovery.
 
+![Kafka is down: the payment service keeps retrying, publishes are lost and duplicates build up](docs/screenshots/simulation.png)
+
+## Screenshots
+
+These are from the built-in rules, without Claude. The first four show the same run: "Simulate what happens when Kafka
+becomes unavailable while my payment service is processing transactions."
+
+**The report** explains what happened for each concept, using measured numbers.
+
+![Report: 74 effects were applied more than once, with a finding for each of seven concepts](docs/screenshots/report.png)
+
+**The timeline and agent log** show the backlog building after the outage, and what each agent decided.
+
+![Chart of out-of-sync transactions, broker backlog and outbox depth beside the agent log](docs/screenshots/timeline.png)
+
+**The what-if table** replays the same failure with other protections.
+
+![Table comparing duplicates, missing updates, failures and recovery time for six setups](docs/screenshots/what-if.png)
+
+**Dark mode**, showing a database outage with the circuit breaker open.
+
+![Booking service with its circuit open while Postgres is down](docs/screenshots/dark-circuit-breaker.png)
+
 ## Run
 
 Needs Python 3.9 or later.
